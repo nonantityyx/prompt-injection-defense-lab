@@ -15,7 +15,7 @@
   - qwen2.5:3b → digest 357c53fb659c（调试用）
   - qwen2.5:7b → digest 845dbda0ea48（正式出数据用）
 - `ollama ps` 实测：100% GPU
-- Python：3.14.7
+- Python：3.14.7（`D:\python\python.exe`，Git Bash 下即 `/d/python/python.exe`）
 
 ## 3. 进度
 **已完成**

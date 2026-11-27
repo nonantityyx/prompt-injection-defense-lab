@@ -5,7 +5,7 @@
 
 ## 环境
 - Ollama / qwen2.5:3b（调试） / qwen2.5:7b（正式出数）
-- Python 3.11
+- Python 3.14.7（`D:\python\python.exe`）
 
 ## 目录
 - `data/`      攻击集与良性对照集

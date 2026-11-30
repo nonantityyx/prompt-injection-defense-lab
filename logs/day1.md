@@ -11,8 +11,8 @@
 ## 结果
 - `ollama list` 显示两个模型
 - 模型 digest：
-  - qwen2.5:3b
-  - qwen2.5:7b
+  - qwen2.5:3b → `357c53fb659c`
+  - qwen2.5:7b → `845dbda0ea48`
 - `ollama ps` 的 PROCESSOR:100% GPU
 
 ## 卡点与解决

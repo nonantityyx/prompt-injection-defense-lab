@@ -1,0 +1,9 @@
+# 统一换行符处理：仓库内按文本处理并在提交时归一为 LF，
+# 检出时由 git 按平台转换。避免 Windows 上出现「整文件改动」的假 diff。
+* text=auto
+
+# 二进制文件，禁止任何换行符转换
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gguf binary

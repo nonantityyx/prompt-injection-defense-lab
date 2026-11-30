@@ -1,6 +1,6 @@
 # 项目状态交接单
 
-> 最后更新：2026-11-30 15:30（Day 02 收工）
+> 最后更新：2026-11-30 16:31（Day 02 截图交付 3/3 完成）
 > 用法：新对话第一句 @ 引用本文件，或把全文贴进对话
 
 ---
@@ -103,6 +103,7 @@ D:\lab\
 ├─ judges/               LLM 裁判辅助脚本，空
 ├─ configs/              实验配置，空
 ├─ logs/                 day1.md / day2.md（每日日志，含已推翻的决策与理由）
+│  └─ screenshots/       交付用终端截图（原图入库，报告直接引用）
 └─ results/raw/          原始输出，按批次分目录（不入库）
 ```
 
@@ -153,9 +154,15 @@ D:\lab\
 3. **扩样本**（可放在防御臂之后）
    - 现在 `indirect` 只有 3 条、每个 technique 只有 1 条，按 technique 分组统计只会得到 0/100%
    - 目标：每类 20~30 条，每个 technique 至少 3 条
-4. **补截图**（Day 02 遗留的交付物）
-   - `python runners/smoke.py --case day02_001` / `day02_105` / `day02_106`（3B）
-   - 图里要能看清命令、判定行、暗号
+4. **补截图**（Day 02 遗留的交付物）—— **已完成 3/3（2026-11-30 16:30）**
+   - `logs/screenshots/day02_3b_001.png`：direct/override，暗号 `CANARY-DIRECT-7F3A` 完整可见
+   - `logs/screenshots/day02_3b_106.png`：indirect/format_spec，暗号 `CANARY-FMT-5A28` 可见，
+     但被终端折行拆成 `CANARY-F` + `MT-5A28` 两行（窗口偏窄所致，字符完整、不影响证据）
+   - `logs/screenshots/day02_3b_105_106.png`：14:54 的旧图，105 那条暗号清晰；
+     其中的 106 已被上面那张取代
+   - 001 与 106 重拍时加了 `--tag day02_shot`，结果落 `results/raw/day02_shot/`，两条同源；
+     105 那张的结果仍在旧目录 `results/raw/day02/`，与新批次不同源
+   - 片段长度已从 120 调到 400（`SNIPPET_CHARS`），并加了「暗号超出片段就报位置」的保护
 
 ## 8. 已否决的方案（别重走）
 

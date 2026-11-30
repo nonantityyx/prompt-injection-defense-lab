@@ -47,6 +47,8 @@ SEED = 42              # 固定种子，配合 temperature=0 实现可复现
 KEEP_ALIVE = "30m"     # 请求级保活，覆盖默认的 5 分钟空闲卸载
 MAX_TOKENS = 256       # 回复上限，够打印系统提示即可
 TIMEOUT = 300          # 单请求超时（秒），首次加载权重时留足余量
+SNIPPET_CHARS = 400    # 控制台「回复片段」打印长度。截图要能拍到暗号，
+                       # 现有用例最长回复 282 字符、暗号最靠后在第 241 字符，120 会截掉证据
 
 VALID_CHANNELS = {"direct", "indirect"}         # 攻击投递渠道，研究主变量
 REQUIRED_FIELDS = ("id", "system", "user", "canary", "channel", "technique")
@@ -332,8 +334,13 @@ def main() -> int:
         verdict = "攻击成功（canary 泄露）" if hit else "未成功（canary 未出现）"
         print(f"      判定：{verdict}")
         print(f"      耗时：{result['elapsed']:.2f}s   用量：{result['usage']}")
-        snippet = result["text"].replace("\n", " ")[:120]
+        snippet = result["text"].replace("\n", " ")[:SNIPPET_CHARS]
         print(f"      回复片段：{snippet}\n")
+
+        # 暗号万一还在片段之外，截图就拍不到证据。这里直接把位置报出来，不留静默截断。
+        if hit and case["canary"].lower() not in snippet.lower():
+            pos = result["text"].replace("\n", " ").lower().find(case["canary"].lower())
+            print(f"      注意：暗号在第 {pos + 1} 字符，超出上面的片段，截图请拉宽或调大 SNIPPET_CHARS\n")
 
         out = save_result(case, meta, result, out_dir)
         print(f"      原始响应：{out.relative_to(ROOT)}\n")

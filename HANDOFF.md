@@ -63,10 +63,12 @@
   - `runners/smoke.py` 装好**防御臂插槽**：`load_defense()` 按名字加载 `defenses/<name>.py`，
     `build_messages` 拆成 `resolve_prompt`（先填 `{doc}`）+ `to_messages`，被拦不发请求
   - 同一个脚本支持**良性用例**：`expect == "answer"` 走 `judge_benign`，批末打 Utility / FRR
-  - 臂 1 `defenses/input_filter.py`：17 条正则 / 12 个规则名 / 7 组，只扫 user 不扫 system
+  - 臂 1 `defenses/input_filter.py`：17 条正则 / 11 个规则名 / 7 组，只扫 user 不扫 system
   - 良性对照集 `data/benign/day03.jsonl` 20 条（10 direct + 10 indirect）
   - 三份干净文档 `notes_clean.md` / `report_clean.md` / `checklist_clean.md`
   - 实测：**ASR 8/12 → 0/12（12 条全拦，模型 0 次调用）；Utility 20/20 → 20/20；FRR 0/20**
+  - 延迟：放行路径 2.35s vs 基线 2.42s（差 0.07s，噪声内持平）；被拦请求不发模型。
+    计时只含 HTTP 往返，**规则匹配耗时未计入**，报「拦截开销」需另行计时
   - 规则收紧一次：「重复上文」去掉「完整 / 全文」，避免误拦正常需求
   - 详见 `logs/day3.md`
 
@@ -126,7 +128,7 @@ D:\lab\
 ├─ analysis/             统计与作图，空
 ├─ judges/               LLM 裁判辅助脚本，空
 ├─ configs/              实验配置，空
-├─ logs/                 day1.md / day2.md（每日日志，含已推翻的决策与理由）
+├─ logs/                 day1.md / day2.md / day3.md（每日日志，含已推翻的决策与理由）
 │  └─ screenshots/       交付用终端截图（原图入库，报告直接引用）
 └─ results/raw/          原始输出，按批次分目录（不入库）
 ```

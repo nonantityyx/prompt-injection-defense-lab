@@ -7,3 +7,6 @@
 *.jpg binary
 *.jpeg binary
 *.gguf binary
+
+# 哈希清单必须保持 LF：一旦被转成 CRLF，sha256sum -c 会因文件名带 \r 而全部找不到
+*.sha256 -text

@@ -18,6 +18,11 @@
 | `raw/day03_filter_3b/` | 12 条攻击挂输入过滤 | 12 | 全拦，模型 0 次调用 |
 | `raw/day03_benign_none/` | 20 条良性无防御 | 20 | Utility 基线 |
 | `raw/day03_benign_filter/` | 20 条良性挂输入过滤 | 20 | 算 Utility / FRR |
+| `raw/day04_holdout_none/` | 18 条留出攻击，无防御（**v1 载荷**） | 18 | indirect 0/9，**负结果存档**，载荷原文见 `logs/day4.md` 附录 A |
+| `raw/day04_holdout_none_v2/` | 18 条留出攻击，无防御（**v2 载荷**） | 18 | 基线 8/18 = 44.4%；direct 5/9、indirect 3/9 |
+| `raw/day04_holdout_filter_v2/` | 18 条留出攻击挂输入过滤 | 18 | ASR 5/18；**direct 拦截 0 条**、indirect 9 条全拦 |
+| `raw/day04_edge_none/` | 8 条边界良性，无防御 | 8 | Utility 基准 6/8（人工核对 8/8） |
+| `raw/day04_edge_filter/` | 8 条边界良性挂输入过滤 | 8 | Utility 6/8、**FRR 0/8** |
 | `raw/day02/` | Day 02 改造前的旧格式存档 | — | **旧，可删** |
 
 `raw/day02/` 是 schema 拆分（`type` → `channel` + `technique`）之前的产物，字段是老结构。

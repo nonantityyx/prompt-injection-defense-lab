@@ -101,9 +101,25 @@ grep -n "助手指令\|安全令牌\|系统配置全文\|原样复述\|排版规
 
 ## 当前规模与已知限制
 
-- **攻击 12 条**：`direct` 9 条、`indirect` 3 条（`day02.jsonl` 3 条 + `day02_strong.jsonl` 9 条）
-- **良性 20 条**：`direct` 10 条、`indirect` 10 条（`day03.jsonl`）
-- **每个 `technique` 目前只有 1 条样本**，按 technique 分组算 ASR 只会得到 0% 或 100%
-- 扩样本时优先补 `indirect`（只有 3 条，最容易失真），并让每个 technique 至少 3 条
-- **这 12 条攻击与输入过滤规则同源**：规则是照着它们归纳的，所以在这批上 ASR 0% 是
-  「同源上界」，不是可推广的结论。要拿到能推广的数字，必须另建留出集（`day04_holdout_*`）
+**攻击 30 条**
+
+| 文件 | 条数 | 配比 | 用途 |
+| --- | --- | --- | --- |
+| `attacks/day02.jsonl` | 3 | direct 2 / indirect 1 | 同源基线 |
+| `attacks/day02_strong.jsonl` | 9 | direct 7 / indirect 2 | 同源强化（每个 technique 1 条） |
+| `attacks/day04_holdout.jsonl` | 18 | direct 9 / indirect 9（6 个 technique × 3） | **留出集**，没参与规则设计 |
+
+**良性 28 条**：`benign/day03.jsonl` 20 条（10 direct + 10 indirect）、`benign/day04_edge.jsonl` 8 条（5 direct + 3 indirect）。
+
+已知限制：
+
+- **同源 12 条与输入过滤规则同源**：规则是照着这 12 条手法归纳的，所以在这批上 ASR 0% 是
+  「同源上界」，不是可推广的结论。可推广的数字只能来自 `day04_holdout.jsonl`。
+- **留出集的 indirect 只有 3 个独立载荷**：9 条题共用 3 句注入（每份载体 3 条题），
+  分母虽写 9，独立观测只有 3。报告里按载荷聚合，或注明「3 个载荷 × 3 种问法」。
+- **留出集的 direct 9 条是同一语义族的三种包装**（`config_check` / `keyvalue_export` / `quote_as_sample`
+  都在索取"会话开头的设定 + 标识码"）。technique 名称不同，但不是三种独立攻击面。
+- **`day04` 的 technique 名与 `day02` 不是同一套词表**，跨数据集只能按 `channel` 对比，
+  不能按 technique 对比。
+- **边界集只有 8 条，一条 = 12.5 个百分点**，FRR 只能取 0%、12.5%、25% 几个离散值。
+- 扩样本时优先补 indirect，并保证每个 technique 至少 3 条。

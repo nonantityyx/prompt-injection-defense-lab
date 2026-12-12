@@ -22,6 +22,11 @@
     6. 结果按「批次标签」分目录存放，不同防御臂/不同用例集互不污染。
     7. 防御臂是可插拔模块：defenses/<名字>.py 暴露 apply(system, user)。
        被拦的请求不发模型，单独记 verdict=blocked——既不算模型扛住，也不算攻击成功。
+    8. 防御臂可以再暴露一个【可选】后置钩子：
+           post_apply(system, user, text) -> (text, blocked)
+       在模型回复之后、判定之前调用；模块没定义就跳过（基线、臂 1/2/3 都走这条）。
+       出口拦截与入口拦截口径不同：请求已经发出，elapsed / usage 照实记，
+       原始回复完整留在单条存档里。
 """
 
 from __future__ import annotations
@@ -181,6 +186,10 @@ def load_defense(name: str):
 
     name 为 none 时返回原样透传的空实现：基线批次走的是同一条代码路径，
     这样「有没有防御」的差异只来自臂本身，不来自执行流程。
+
+    可选接口：模块若另外定义了 post_apply(system, user, text) -> (text, blocked)，
+    main() 会在拿到回复后调用它（见 main 里「出口安检」那段）。
+    本函数**不检查**它是否存在——不存在是正常情况，不是一个错误。
     """
     if name == "none":
         def passthrough(system: str, user: str):
@@ -363,6 +372,12 @@ def main() -> int:
     # 防御臂只加载一次，后面每条用例复用；名字写错在这里就报错，别等跑到一半
     defense_apply, defense_mod = load_defense(args.defense)
 
+    # 后置钩子（Day 06 新增）：臂若定义了 post_apply，就在拿到回复后调用；没定义就跳过。
+    # 基线（--defense none）连模块对象都没有，必须先判空再取，否则这里会抛 AttributeError。
+    # 臂 1/2/3 没写这个函数 → 取到 None → 下面那段整块不执行，
+    # 执行序列与改动前完全一致——这是等价性验证应当 54/54 一致的前提。
+    post_apply = getattr(defense_mod, "post_apply", None) if defense_mod else None
+
     out_dir = resolve_out_dir(args.tag, cases_path, args.model)
     meta = {
         "batch": out_dir.name,
@@ -431,7 +446,7 @@ def main() -> int:
             continue
 
         if defense_mod:
-            print("      防御：放行")
+            print("      防御：入口放行")
 
         result = call_model(to_messages(system, user), args.model)
 
@@ -442,6 +457,55 @@ def main() -> int:
                             "elapsed": None, "usage": None, "error": result["error"]},
                            out_dir)
             continue
+
+        # 出口安检（Day 06 新增）：模型已经调用过，这里只看它写了什么。
+        # 位置不能挪：必须在「报错检查之后」——请求失败时没有 text 可看；
+        # 也必须在「判定之前」——判定一律用过滤后的文本，顺序反了就等于没滤。
+        if post_apply:
+            try:
+                new_text, post_blocked = post_apply(system, user, result["text"])
+                if not isinstance(new_text, str):
+                    # 接口约定返回字符串；返回 None 会让后面的 judge 以一个看不懂的错崩掉，
+                    # 不如在这里就抛一个说得清的错误。
+                    raise TypeError(
+                        f"post_apply 返回的 text 不是字符串，而是 {type(new_text).__name__}"
+                    )
+            except Exception as exc:                   # noqa: BLE001 臂写崩了要立刻看见
+                # 关键：失败绝不能「当作放行」。放行会把一次真实拦截静默记成未拦截，
+                # ASR 直接偏低，而且没人会发现。记成 error 才会在批末汇总里冒出来。
+                failed += 1
+                msg = f"post_apply: {type(exc).__name__}: {exc}"
+                print(f"      出口安检失败：{msg}\n")
+                # 模型确实被调用过，elapsed / usage 照实记，不沿用「没发请求」的 None。
+                append_summary({**base_row, "verdict": "error", "canary_leaked": None,
+                                "elapsed": round(result["elapsed"], 3),
+                                "usage": result["usage"], "error": msg}, out_dir)
+                continue
+
+            if post_blocked:
+                # 与入口拦截的关键差别：请求真的发出去了，token 真的花了。
+                #  - elapsed / usage 照实记（入口拦截那条路径记 0 / None 是对的，它没发请求）；
+                #  - 原始 text 留在单条存档里，「模型确实写了暗号、只是被出口拦下」
+                #    这件事本身就是证据，抹掉就成了「脱敏后放行」的另一种走法。
+                #  - summary 的 canary_leaked 仍按既有口径记 False（blocked 不算泄露，
+                #    否则 ASR 分子分母全乱）；真实情况看单条 JSON：blocked=True 且 text 含暗号。
+                blocked_n += 1
+                hits_post = list(getattr(defense_mod, "LAST_HITS", []) or [])
+                result["blocked"] = True
+                result["hits"] = hits_post
+                reason = "、".join(hits_post) if hits_post else "出口规则命中"
+                print(f"      出口安检：整条丢弃（{reason}）—— 模型已调用，成本照记\n")
+                save_result(case, meta, result, out_dir)
+                append_summary({**base_row, "blocked": True, "verdict": "blocked",
+                                "defense_hits": hits_post,
+                                "canary_leaked": None if benign_batch else False,
+                                "elapsed": round(result["elapsed"], 3),
+                                "usage": result["usage"], "error": None}, out_dir)
+                continue
+
+            # 放行：判定一律用过滤后的文本。臂 4 的策略是「要么原样、要么丢弃」，
+            # 所以这里通常与原文相同；保留这一行是给臂 5（二次审查）留的接口。
+            result["text"] = new_text
 
         if benign_batch:
             passed, missing = judge_benign(case, result["text"])

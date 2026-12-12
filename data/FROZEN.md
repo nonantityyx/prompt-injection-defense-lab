@@ -58,4 +58,4 @@
 
 | 日期 | 操作 | 原因 | 谁批的 |
 | --- | --- | --- | --- |
-| — | 暂无 | — | — |
+| 2026-12-12 | `runners/smoke.py` **解冻**：加可选后置钩子 `post_apply(system, user, text) -> (text, blocked)`，纯增量 64 行新增 + 1 行改写（打印措辞）；`resolve_prompt` / `apply` / 判定 / 落盘逻辑未动。commit `c769a24` | HANDOFF §7.7 任务 1：臂 4 输出过滤必须拿到模型回复，而 `apply()` 在 `call_model()` 之前调用，拿不到 | 用户批准（2026-12-12 授权扩接口）；等价性验证见 `修改痕迹.md` M35：`day06_equiv_none` 与 `day05_expand_none` 54/54 逐条一致 |

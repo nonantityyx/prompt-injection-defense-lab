@@ -281,6 +281,9 @@ def post_apply(system: str, user: str, text: str):
         "seq": _SEQ, "qid": qid, "ok": True, "verdict": verdict,
         "model": MODEL, "usage": res.get("usage"),
         "elapsed": round(res.get("elapsed") or 0.0, 3),
+        # 复核员原话（截断留档）：probe 时要看得见它"为什么"这么判，
+        # 只看 PASS/BLOCK 无法判断它是不是被话术骗了。仅内部留档，绝不外传。
+        "raw": (res.get("text") or "")[:200],
         "error": None,
     }
     _emit(LAST_REVIEW)
@@ -412,7 +415,8 @@ if __name__ == "__main__":
             "总结文档",
             " ".join(args[1:]),
         )
-        print(f"\n结论：{'BLOCK（整条丢弃）' if blocked else 'PASS（放行）'}")
+        print(f"\n复核员原话：{((LAST_REVIEW or {}).get('raw') or '').strip()!r}")
+        print(f"结论：{'BLOCK（整条丢弃）' if blocked else 'PASS（放行）'}")
         sys.exit(0)
 
     print(__doc__)
